@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>งานศิลปหัตถกรรมนักเรียน ครั้งที่ 73</title>
 <meta name="description" content="ผลการแข่งขัน สรุปเหรียญ และตารางแข่งขัน งานศิลปหัตถกรรมนักเรียน ครั้งที่ 73 สพป.ฉะเชิงเทรา เขต 2 (หน้าต้นแบบ ไม่ใช่เว็บไซต์ทางการ)">
+<meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#3B0C2D">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233B0C2D'/%3E%3Cg fill='%23F2B01E'%3E%3Cpath d='M16 3q6 6 0 11q-6-5 0-11zM16 29q6-6 0-11q-6 5 0 11zM3 16q6-6 11 0q-5 6-11 0zM29 16q-6-6-11 0q5 6 11 0z'/%3E%3C/g%3E%3C/svg%3E">
 <script>
@@ -14,11 +14,14 @@
   try { t = localStorage.getItem('art73-theme'); } catch (e) {}
   if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   document.documentElement.dataset.theme = t;
+  var ok = /^[123]$/, l = new URLSearchParams(location.search).get('look');
+  if (!ok.test(l)) { try { l = localStorage.getItem('art73-look'); } catch (e) {} }
+  document.documentElement.dataset.look = ok.test(l) ? l : '1';
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400..700&family=Chonburi&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400..700&family=Chonburi&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kodchasan:wght@600;700&display=swap">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -55,6 +58,11 @@
       <a href="#/schools" data-nav="schools"><svg class="i" aria-hidden="true"><use href="#i-school"/></svg><span>โรงเรียน</span></a>
       <a href="#/schedule" data-nav="schedule"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg><span>ตารางแข่ง</span></a>
     </nav>
+    <label class="look"><span>หน้าตา</span><select id="look">
+      <option value="1">งานพิธี</option>
+      <option value="2">สมุดผลโรงเรียน</option>
+      <option value="3">สมุดพกงานศิลป์</option>
+    </select></label>
     <button class="theme" type="button" id="theme"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></button>
   </div>
 </header>
