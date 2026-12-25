@@ -7,7 +7,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nf = n => Number(n).toLocaleString('en-US');
   const icon = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-  const flower = '<svg class="flower" aria-hidden="true"><use href="#flower"/></svg>';
+  const art = (n, alt = '', cls = 'art-i') => `<img class="${cls}" src="img/${n}.jpg" width="256" height="256" alt="${alt}" loading="lazy">`;
   const norm = s => String(s).toLowerCase()
     .replace(/[๐-๙]/g, d => d.charCodeAt(0) - 0x0E50)
     .replace(/\s+/g, '');
@@ -53,6 +53,7 @@
   });
   const schools = [...new Set([...regBy.keys(), ...medalBy.keys()])].sort((a, b) => a.localeCompare(b, 'th'));
   const days = [...new Set(D.acts.map(a => a.date))];
+  const calTile = `<span class="cal" aria-hidden="true"><i>${esc(days[0].split(' ')[1])}</i><b>${days.map(d => parseInt(d, 10)).join('–')}</b></span>`;
   const catCount = id => D.acts.filter(a => a.cat === id).length;
   const medalChips = m => MEDALS.map(([t, c], i) => `<span class="badge m-${c}"><i></i>${t} ${m[i + 1]}</span>`).join('');
 
@@ -118,12 +119,12 @@
     viaLink = false;
   }
 
-  const head = (title, sub) => `<header class="phead"><div class="wrap"><h1>${title}</h1><p>${sub}</p></div></header>`;
+  const head = (title, sub, pic) => `<header class="phead"><div class="wrap">${pic}<h1>${title}</h1><p>${sub}</p></div></header>`;
   const searchBox = (id, label, ph, val) => `<div class="search"><label class="vh" for="${id}">${label}</label>${icon('search')}<input id="${id}" type="search" autocomplete="off" enterkeyhint="search" placeholder="${ph}" value="${esc(val)}"></div>`;
-  const empty = (t, s) => `<div class="empty">${flower}<p><b>${t}</b></p><p>${s}</p></div>`;
+  const empty = (t, s) => `<div class="empty">${art('school')}<p><b>${t}</b></p><p>${s}</p></div>`;
 
   function notFound() {
-    main.innerHTML = `<div class="wrap">${`<div class="empty">${flower}<h1>ไม่พบหน้าที่ต้องการ</h1><p>ลิงก์อาจไม่ครบหรือชื่อเปลี่ยนไป</p><p><a class="btn" href="#/results">ดูผลการแข่งขันทั้งหมด</a></p></div>`}</div>`;
+    main.innerHTML = `<div class="wrap"><div class="empty">${art('school')}<h1>ไม่พบหน้าที่ต้องการ</h1><p>ลิงก์อาจไม่ครบหรือชื่อเปลี่ยนไป</p><p><a class="btn" href="#/results">ดูผลการแข่งขันทั้งหมด</a></p></div></div>`;
     return 'ไม่พบหน้า';
   }
 
@@ -133,63 +134,58 @@
     const judged = Object.values(tally).reduce((a, b) => a + b, 0);
     const top = D.rank.slice().sort((a, b) => b[1] - a[1] || b[2] - a[2] || b[3] - a[3]).slice(0, 3);
     const cats = D.cats.map(c => [c.id, catCount(c.id)]).sort((a, b) => b[1] - a[1]);
-    const maxCat = cats[0][1];
-    const stat = (n, label) => `<div><dt>${label}</dt><dd>${nf(n)}</dd></div>`;
-
-    // One dot per judged entry.
-    const cols = 32, step = 10;
-    let k = 0, dots = '';
-    MEDALS.forEach(([m, c]) => {
-      let g = '';
-      for (let i = 0; i < tally[m]; i++, k++) g += `<circle cx="${(k % cols) * step + 5}" cy="${Math.floor(k / cols) * step + 5}" r="3.700"/>`;
-      dots += `<g class="d-${c}"><title>${m} ${tally[m]} ผลงาน</title>${g}</g>`;
-    });
-    const rows = Math.ceil(k / cols);
+    const stat = (n, label) => `<div><dt>${label}</dt><dd data-n="${n}">${nf(n)}</dd></div>`;
+    const go = (page, pic, title, sub) => `<li><a href="#/${page}">${pic}<span><b>${title}</b><small>${sub}</small></span>${icon('next')}</a></li>`;
 
     main.innerHTML = `
     <section class="hero">
+      <picture class="hero-art"><source media="(min-width: 700px)" srcset="img/hero.jpg" width="1672" height="941"><img src="img/hero-square.jpg" width="800" height="800" fetchpriority="high" alt="ภาพปั้นนักเรียนไทยวาดภาพ รำไทย ตีระนาด สานตะกร้า และชูเหรียญรางวัล"></picture>
       <div class="wrap hero-in">
-        <p class="when">${esc(D.meta.short)} · <span class="nb">${esc(D.meta.dates)}</span></p>
+        <p class="chip-ok">${icon('check')}ประกาศผลแล้ว ${s.announced}/${s.total} กิจกรรม</p>
         <h1><span class="nb">งานศิลปหัตถกรรม</span><span class="nb">นักเรียน</span> <span class="nb ed">ครั้งที่ 73</span></h1>
+        <p class="when"><span class="nb">${icon('pin')}${esc(D.meta.short)}</span> <span class="nb">${icon('calendar')}${esc(D.meta.dates)}</span></p>
         <div class="finder">
           ${searchBox('find', 'ค้นหาโรงเรียนหรือกิจกรรม', 'ชื่อโรงเรียน กิจกรรม หรือรหัส', '')}
           <div id="found" class="found" aria-live="polite"></div>
         </div>
       </div>
+      <dl class="wrap stats" aria-label="ภาพรวมงาน">${stat(s.schools, 'โรงเรียน')}${stat(s.teams, 'ทีม')}${stat(s.students, 'นักเรียน')}${stat(s.teachers, 'ครูผู้ฝึกสอน')}${stat(s.referees, 'กรรมการ')}</dl>
     </section>
 
     <div class="wrap" id="mine"></div>
 
-    <section class="wrap strip" aria-label="ภาพรวมงาน">
-      <p class="chip-ok">${icon('check')}ประกาศผลแล้ว ${s.announced}/${s.total} กิจกรรม</p>
-      <dl>${stat(s.schools, 'โรงเรียน')}${stat(s.teams, 'ทีม')}${stat(s.students, 'นักเรียน')}${stat(s.teachers, 'ครูผู้ฝึกสอน')}${stat(s.referees, 'กรรมการ')}</dl>
-      <p class="mute small">จำนวนโรงเรียนต่างกันตามแหล่งข้อมูล: ${s.schools} จากสถิติหน้าแรกของเว็บต้นทาง, ${D.reg.length} จากรายชื่อลงทะเบียน, ${D.medal.length} คือโรงเรียนที่มีผลการแข่งขัน</p>
+    <section class="wrap block" aria-labelledby="h-cat">
+      <div class="bhead"><h2 id="h-cat">เลือกดูตามหมวดการแข่งขัน</h2><p>แตะหมวดเพื่อดูผลการแข่งขัน</p></div>
+      <ul class="bento">${cats.map(([id, n]) => `<li><a class="t${id}" href="#/results?cat=${id}"><b>${esc(catName[id])}</b><small>${n} กิจกรรม</small>${art('cat-' + id)}</a></li>`).join('')}</ul>
     </section>
 
-    <section class="wrap block" aria-labelledby="h-top">
-      <div class="bhead"><h2 id="h-top">โรงเรียนที่ชนะเลิศมากที่สุด</h2><p>เรียงตามจำนวนกิจกรรมที่ได้รางวัลชนะเลิศ</p></div>
+    <section class="wrap block" aria-labelledby="h-top"><div class="champs">
+      <div class="bhead">${art('trophy')}<h2 id="h-top">โรงเรียนที่ชนะเลิศมากที่สุด</h2><p>เรียงตามจำนวนกิจกรรมที่ได้รางวัลชนะเลิศ</p></div>
       <ol class="podium">
-        ${top.map((r, i) => `<li class="pod pod${i + 1}"><div class="who">${schoolLink(r[0])}<p>${nf((medalBy.get(r[0]) || [])[1] || 0)} เหรียญทอง</p></div><div class="step"><span class="vh">อันดับ ${i + 1}</span><b>${r[1]}</b><small>ชนะเลิศ</small></div></li>`).join('')}
+        ${top.map((r, i) => `<li class="pod pod${i + 1}"><div class="who"><span class="disc">${i + 1}</span>${schoolLink(r[0])}<p>${nf((medalBy.get(r[0]) || [])[1] || 0)} เหรียญทอง</p></div><div class="step"><span class="vh">อันดับ ${i + 1}</span><b>${r[1]}</b><small>ชนะเลิศ</small></div></li>`).join('')}
       </ol>
-      <p class="more"><a class="btn" href="#/medals">ดูสรุปเหรียญทั้ง ${D.medal.length} โรงเรียน</a></p>
+      <p class="more"><a class="btn sun" href="#/medals">ดูสรุปเหรียญทั้ง ${D.medal.length} โรงเรียน</a></p>
+    </div></section>
+
+    <section class="wrap block" aria-labelledby="h-med">
+      <div class="bhead"><h2 id="h-med">${nf(tally['ทอง'])} จาก ${nf(judged)} <span class="nb">ผลงาน</span><span class="nb">ได้เหรียญทอง</span></h2><p>นับจากผลงานที่มีผลการตัดสิน</p></div>
+      <div class="panel">
+        <div class="stack" role="img" aria-label="${MEDALS.map(([m]) => m + ' ' + tally[m]).join(' ')} ผลงาน">${MEDALS.map(([m, c]) => `<i class="f-${c}" style="flex:${tally[m]}"></i>`).join('')}</div>
+        <dl class="mset">${MEDALS.map(([m, c]) => `<div class="m-${c}"><dt><i></i>${m}</dt><dd>${nf(tally[m])}</dd></div>`).join('')}</dl>
+      </div>
     </section>
 
-    <section class="wrap block duo">
-      <div class="panel" aria-labelledby="h-med">
-        <h2 id="h-med">${nf(tally['ทอง'])} จาก ${nf(judged)} <span class="nb">ผลงาน</span><span class="nb">ได้เหรียญทอง</span></h2>
-        <p class="sub">หนึ่งจุดคือหนึ่งผลงานที่มีผลการตัดสิน</p>
-        <svg class="dots" viewBox="0 0 ${cols * step} ${rows * step}" role="img" aria-label="${MEDALS.map(([m]) => m + ' ' + tally[m]).join(' ')} ผลงาน">${dots}</svg>
-        <ul class="legend">${MEDALS.map(([m, c]) => `<li class="m-${c}"><i></i>${m}<b>${nf(tally[m])}</b></li>`).join('')}</ul>
-      </div>
-      <div class="panel" aria-labelledby="h-cat">
-        <h2 id="h-cat">กิจกรรมในแต่ละหมวด</h2>
-        <p class="sub">แตะหมวดเพื่อดูผลการแข่งขัน</p>
-        <ul class="bars">${cats.map(([id, n]) => `<li><a href="#/results?cat=${id}"><span>${esc(catName[id])}</span><b>${n}</b><i style="--w:${(n / maxCat * 100).toFixed(1)}%"></i></a></li>`).join('')}</ul>
-      </div>
+    <section class="wrap block" aria-label="ไปต่อ">
+      <ul class="quick">
+        ${go('medals', art('medal'), 'สรุปเหรียญรางวัล', `${D.medal.length} โรงเรียนที่มีผล`)}
+        ${go('schools', art('school'), 'ค้นหาโรงเรียน', 'ดูผลทุกกิจกรรมของโรงเรียน')}
+        ${go('schedule', calTile, 'ตารางแข่งขัน', `${days.length} วัน ${D.venues.length} สนาม`)}
+      </ul>
+      <p class="mute small">จำนวนโรงเรียนต่างกันตามแหล่งข้อมูล: ${s.schools} จากสถิติหน้าแรกของเว็บต้นทาง, ${D.reg.length} จากรายชื่อลงทะเบียน, ${D.medal.length} คือโรงเรียนที่มีผลการแข่งขัน</p>
     </section>`;
 
     const input = document.getElementById('find'), out = document.getElementById('found');
-    input.addEventListener('input', () => {
+    const suggest = () => {
       const q = norm(input.value), qs = normSchool(input.value);
       if (!q) { out.innerHTML = ''; return; }
       const sc = qs ? schools.filter(n => norm(n).includes(qs)) : [];
@@ -198,9 +194,35 @@
       out.innerHTML = !sc.length && !ac.length ? '<p>ไม่พบโรงเรียนหรือกิจกรรมที่ตรงกับคำค้น</p>' :
         (sc.length ? `<h2>โรงเรียน</h2><ul>${sc.slice(0, 5).map(n => `<li><a class="${meClass(n)}" href="${schoolHref(n)}"><b>${esc(n)}</b><span class="mc">${medalBy.has(n) ? medalChips(medalBy.get(n)) + `<small>${entries.get(n).length} กิจกรรม</small>` : '<small>ไม่พบรายการผล</small>'}</span></a></li>`).join('')}${more(sc.length, '#/schools', 'โรงเรียน')}</ul>` : '') +
         (ac.length ? `<h2>กิจกรรม</h2><ul>${ac.slice(0, 5).map(a => `<li><a href="#/results/${a.code}">${esc(a.name)}</a></li>`).join('')}${more(ac.length, '#/results', 'กิจกรรม')}</ul>` : '');
-    });
+    };
+    input.addEventListener('input', suggest);
+    input.addEventListener('focus', suggest);
+    input.addEventListener('keydown', e => { if (e.key === 'Escape') out.innerHTML = ''; });
     drawMine();
+    enliven();
     return '';
+  }
+
+  // Sections below the fold rise in once; numbers count up on the first visit only.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let counted = false;
+  function enliven() {
+    if (calm.matches) return;
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.remove('wait'); io.unobserve(e.target); }
+    }), { rootMargin: '0px 0px -8% 0px' });
+    main.querySelectorAll('.block').forEach(b => {
+      if (b.getBoundingClientRect().top + scrollY > innerHeight) { b.classList.add('rv', 'wait'); io.observe(b); }
+    });
+    if (counted) return;
+    counted = true;
+    const nums = [...main.querySelectorAll('.stats [data-n]')], t0 = performance.now();
+    const tick = t => {
+      const k = Math.min(1, Math.max(0, (t - t0) / 900));
+      nums.forEach(d => { d.textContent = nf(Math.round(d.dataset.n * (1 - (1 - k) ** 3))); });
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }
 
   function drawMine() {
@@ -208,10 +230,11 @@
     if (!n) { box.innerHTML = ''; return; }
     const m = medalBy.get(n), r = rankBy.get(n);
     box.innerHTML = `<section class="mine" aria-labelledby="h-mine">
-      <h2 id="h-mine">โรงเรียนของฉัน <small>${pin ? 'ปักหมุดไว้' : 'เปิดดูล่าสุด'}</small></h2>
+      ${art('school')}
+      <div><h2 id="h-mine">โรงเรียนของฉัน <small>${pin ? 'ปักหมุดไว้' : 'เปิดดูล่าสุด'}</small></h2>
       <a class="name" href="${schoolHref(n)}">${esc(n)}</a>
       ${m ? `<p class="mc">${medalChips(m)}</p><p>ชนะเลิศ ${r ? r[1] : 0} จาก ${entries.get(n).length} กิจกรรม</p>` : `<p>${NO_ROWS}</p>`}
-      <p class="acts"><a class="btn" href="${schoolHref(n)}">ดูผลทั้งหมด</a><button class="btn alt" type="button">ล้าง</button></p>
+      <p class="acts"><a class="btn" href="${schoolHref(n)}">ดูผลทั้งหมด</a><button class="btn alt" type="button">ล้าง</button></p></div>
     </section>`;
     box.querySelector('button').addEventListener('click', () => {
       setPin(null); setLast(null); drawMine();
@@ -223,7 +246,7 @@
   function results(code, query) {
     if (code) return activity(code, query);
     let q = query.get('q') || '', cat = catName[query.get('cat')] ? query.get('cat') : '';
-    main.innerHTML = head('ผลการแข่งขัน', `ครบทั้ง ${D.acts.length} กิจกรรมใน ${D.cats.length} หมวด`) + `
+    main.innerHTML = head('ผลการแข่งขัน', `ครบทั้ง ${D.acts.length} กิจกรรมใน ${D.cats.length} หมวด`, art('trophy', '', 'art-h')) + `
     <div class="wrap">
       <div class="tools">
         ${searchBox('q', 'ค้นหาชื่อหรือรหัสกิจกรรม', 'ชื่อกิจกรรมหรือรหัส เช่น 014', q)}
@@ -240,10 +263,11 @@
       const k = norm(q);
       const hit = D.acts.filter(a => (!cat || a.cat === cat) && a.key.includes(k));
       chips.forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === cat));
+      main.querySelector('.art-h').src = `img/${cat ? 'cat-' + cat : 'trophy'}.jpg`;
       main.querySelector('.count').textContent = `พบ ${hit.length} กิจกรรม`;
       list.innerHTML = hit.length ? D.cats.map(c => {
         const g = hit.filter(a => a.cat === c.id);
-        return g.length ? `<section class="group"><h2>${esc(catName[c.id])}</h2><ul class="cards">${g.map(card).join('')}</ul></section>` : '';
+        return g.length ? `<section class="group t${c.id}"><h2>${art('cat-' + c.id)}<span>${esc(catName[c.id])}</span><small>${g.length} กิจกรรม</small></h2><ul class="cards">${g.map(card).join('')}</ul></section>` : '';
       }).join('') : empty('ไม่พบกิจกรรมที่ตรงกับคำค้น', 'ลองพิมพ์คำที่สั้นลง หรือเลือกทุกหมวด');
     };
     main.querySelector('#q').addEventListener('input', e => { q = e.target.value; saveQuery('results', { cat, q }); draw(); });
@@ -270,7 +294,7 @@
     let q = query.get('q') || '';
     main.innerHTML = `
     <header class="phead"><div class="wrap">
-      <a class="back" href="#/results?cat=${a.cat}">${icon('back')}${esc(catName[a.cat])}</a>
+      ${art('cat-' + a.cat, '', 'art-h')}<a class="back" href="#/results?cat=${a.cat}">${icon('back')}${esc(catName[a.cat])}</a>
       <h1 class="long">${esc(a.name)}</h1>
       <ul class="facts">
         <li>${icon('calendar')}<span>${esc(a.date)}</span></li>
@@ -318,7 +342,7 @@
     let key = MCOLS.some(c => c[0] === query.get('sort')) ? query.get('sort') : 'order';
     let asc = query.get('dir') ? query.get('dir') === 'asc' : ascFirst(key);
     const maxT = Math.max(...medalRows.map(r => r.total + r.j));
-    main.innerHTML = head('สรุปเหรียญรางวัล', `${D.medal.length} โรงเรียนที่มีผลการแข่งขัน`) + `
+    main.innerHTML = head('สรุปเหรียญรางวัล', `${D.medal.length} โรงเรียนที่มีผลการแข่งขัน`, art('medal', '', 'art-h')) + `
     <div class="wrap">
       <div class="tools row">
         ${searchBox('q', 'ค้นหาโรงเรียน', 'พิมพ์ชื่อโรงเรียน', q)}
@@ -362,7 +386,7 @@
   function schoolList(arg, query) {
     if (arg) return notFound();
     let q = query.get('q') || '';
-    main.innerHTML = head('โรงเรียน', `ค้นหาโรงเรียนเพื่อดูผลทุกกิจกรรมที่ส่งเข้าแข่งขัน`) + `
+    main.innerHTML = head('โรงเรียน', `ค้นหาโรงเรียนเพื่อดูผลทุกกิจกรรมที่ส่งเข้าแข่งขัน`, art('school', '', 'art-h')) + `
     <div class="wrap"><div class="tools">${searchBox('q', 'ค้นหาโรงเรียน', 'พิมพ์ชื่อโรงเรียน', q)}</div>
     <p class="count" aria-live="polite"></p><div id="list"></div></div>`;
     const draw = () => {
@@ -388,7 +412,7 @@
     let cat = cats.some(c => c[0] === query.get('cat')) ? query.get('cat') : '';
     main.innerHTML = `
     <header class="phead"><div class="wrap">
-      <a class="back" href="#/schools">${icon('back')}โรงเรียนทั้งหมด</a>
+      ${art('school', '', 'art-h')}<a class="back" href="#/schools">${icon('back')}โรงเรียนทั้งหมด</a>
       <h1><small>โรงเรียน</small>${esc(name)}</h1>
       ${g ? `<p>ลงทะเบียน ${nf(g[1])} ทีม นักเรียน ${nf(g[2])} คน ครู ${nf(g[3])} คน</p>` : ''}
       <p class="acts"><button class="btn" type="button" id="pin"></button>${list.length ? '<button class="btn" type="button" id="copy">คัดลอกสรุปส่ง LINE</button>' : ''}<span role="status"></span></p>
@@ -402,7 +426,7 @@
       ${cats.length > 1 ? `<div class="chips" role="group" aria-label="เลือกหมวด"><button type="button" data-cat="">ทุกหมวด <small>${list.length}</small></button>${cats.map(([id, n]) => `<button type="button" data-cat="${id}">${esc(catName[id])} <small>${n}</small></button>`).join('')}</div>
       <p class="count" aria-live="polite"></p>` : ''}
       <ul class="ents">${list.map(e => `<li data-in="${e.act.cat}">
-        <div class="e-rank">${rankTag(e.rank)}</div>
+        ${art('cat-' + e.act.cat)}<div class="e-rank">${rankTag(e.rank)}</div>
         <div class="e-name"><a class="stretch" href="#/results/${e.act.code}">${esc(e.act.name)}</a><p>${esc(catName[e.act.cat])}</p></div>
         <div class="e-res">${e.score == null ? '' : `<b>${e.score}</b>`}${badge(e.medal)}</div></li>`).join('')}</ul></section>`
       : empty(NO_ROWS, 'หากข้อมูลไม่ตรงกัน ให้ยึดตามเว็บไซต์ต้นทาง')}
@@ -455,7 +479,7 @@
     if (arg) return notFound();
     let day = Math.min(days.length - 1, Math.max(0, (parseInt(query.get('day'), 10) || 1) - 1));
     let ven = D.venues[query.get('venue') - 1] ? query.get('venue') : '', q = query.get('q') || '';
-    main.innerHTML = head('ตารางแข่งขัน', `${esc(D.meta.dates)} ที่สนามแข่งขัน ${D.venues.length} แห่ง`) + `
+    main.innerHTML = head('ตารางแข่งขัน', `${esc(D.meta.dates)} ที่สนามแข่งขัน ${D.venues.length} แห่ง`, calTile) + `
     <div class="wrap"><div class="tools">${searchBox('q', 'ค้นหาในตารางแข่ง', 'ชื่อกิจกรรม รหัส อาคาร หรือห้อง', q)}</div><div class="tools row">
       <div class="seg" role="group" aria-label="เลือกวัน">${days.map((d, i) => `<button type="button" data-day="${i}">${esc(d.replace(/ \d{4}$/, ''))} <small>${D.acts.filter(a => a.date === d).length}</small></button>`).join('')}</div>
       <label class="sel"><span>สนาม</span><select id="venue"><option value="">ทุกสนาม</option>${D.venues.map((v, i) => `<option value="${i + 1}">${esc(v)}</option>`).join('')}</select></label>
@@ -475,7 +499,7 @@
         if (!at.length) return '';
         const times = [...new Set(at.map(a => a.time))].sort((x, y) => startMin(x) - startMin(y) || x.localeCompare(y));
         return `<section class="venue"><h2>${icon('pin')}<span>${esc(v)}</span><small>${at.length} กิจกรรม</small></h2>
-        <ol class="line">${times.map(t => `<li><h3>${esc(timeText(t))}</h3><ul>${at.filter(a => a.time === t).map(a => `<li><a class="stretch" href="#/results/${a.code}">${esc(a.name)}</a><p>รหัส ${a.code}<span class="go">ดูผล</span></p>${a.room ? `<p>${esc(a.room)}</p>` : ''}${a.note ? `<p class="note">${esc(a.note)}</p>` : ''}</li>`).join('')}</ul></li>`).join('')}</ol></section>`;
+        <ol class="line">${times.map(t => `<li><h3>${esc(timeText(t))}</h3><ul>${at.filter(a => a.time === t).map(a => `<li>${art('cat-' + a.cat)}<div><a class="stretch" href="#/results/${a.code}">${esc(a.name)}</a><p>รหัส ${a.code}<span class="go">ดูผล</span></p>${a.room ? `<p>${esc(a.room)}</p>` : ''}${a.note ? `<p class="note">${esc(a.note)}</p>` : ''}</div></li>`).join('')}</ul></li>`).join('')}</ol></section>`;
       }).join('') : empty(k ? 'ไม่พบกิจกรรมที่ตรงกับคำค้นในวันที่เลือก' : 'สนามนี้ไม่มีการแข่งขันในวันที่เลือก', 'ลองเลือกอีกวัน หรือเลือกทุกสนาม');
     };
     const save = () => saveQuery('schedule', { day: day ? String(day + 1) : '', venue: ven, q });
@@ -488,41 +512,14 @@
   }
 
   /* ---------- shell ---------- */
-  const tbtn = document.getElementById('theme'), root = document.documentElement;
-  const paintTheme = () => {
-    const dark = root.dataset.theme === 'dark';
-    tbtn.querySelector('use').setAttribute('href', dark ? '#i-sun' : '#i-moon');
-    tbtn.setAttribute('aria-label', dark ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดมืด');
-    document.querySelector('[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--hero').trim();
-  };
-  tbtn.addEventListener('click', () => {
-    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    store.set('art73-theme', root.dataset.theme);
-    paintTheme();
-  });
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
-    if (!store.get('art73-theme')) { root.dataset.theme = e.matches ? 'dark' : 'light'; paintTheme(); }
-  });
-  paintTheme();
-
-  const lookSel = document.getElementById('look');
-  lookSel.value = root.dataset.look;
-  lookSel.addEventListener('change', () => {
-    root.dataset.look = lookSel.value;
-    store.set('art73-look', lookSel.value);
-    // A ?look= left in the URL would undo this choice on reload.
-    const u = new URL(location.href);
-    u.searchParams.delete('look');
-    history.replaceState(null, '', u);
-    paintTheme();
-  });
-
   document.querySelectorAll('[data-fetched]').forEach(e => { e.textContent = D.meta.fetched; });
   document.querySelectorAll('[data-source]').forEach(a => { a.href = D.meta.source; });
   document.querySelectorAll('[data-source-text]').forEach(a => { a.textContent = D.meta.source.replace(/^https?:\/\/|\/$/g, ''); });
 
   document.querySelector('.skip').addEventListener('click', e => { e.preventDefault(); main.focus(); });
   document.addEventListener('click', e => {
+    const found = document.getElementById('found');
+    if (found && !e.target.closest('.finder')) found.innerHTML = '';
     const a = e.target.closest('a[href^="#/"]');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
     if (a.getAttribute('href') === (location.hash || '#/')) scrollTo({ top: 0 });
