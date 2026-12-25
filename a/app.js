@@ -87,6 +87,11 @@
       const e = document.querySelector('[data-ribbon]');
       e.textContent = ribbon; e.classList.remove('nb'); // any length: let it wrap
     }
+    // Only the back office can switch the notice off; without it (data.js, GitHub Pages) it always shows.
+    // shortcut: noindex is lifted by script, serve the tag from the server if search engines still skip the site.
+    const official = !!D.settings && D.settings.prototype === false;
+    document.querySelectorAll('[data-prototype]').forEach(e => { e.hidden = official; });
+    document.querySelector('meta[name="robots"]').content = official ? 'all' : 'noindex, nofollow';
     document.querySelectorAll('[data-news]').forEach(e => { e.hidden = !news.length; });
   }
   const catCount = id => D.acts.filter(a => a.cat === id).length;
