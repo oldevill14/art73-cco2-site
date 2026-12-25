@@ -32,7 +32,7 @@
   <symbol id="laurel" viewBox="0 0 200 180"><g id="lb" fill="currentColor"><path transform="translate(70.8 160.3) rotate(168)" d="M0 0q8.5 -5.1 17.0 0q-8.5 5.1 -17.0 0z"/><path transform="translate(70.8 160.3) rotate(232)" d="M0 0q8.5 -5.1 17.0 0q-8.5 5.1 -17.0 0z"/><path transform="translate(53.6 150.7) rotate(182)" d="M0 0q8.1 -4.9 16.2 0q-8.1 4.9 -16.2 0z"/><path transform="translate(53.6 150.7) rotate(246)" d="M0 0q8.1 -4.9 16.2 0q-8.1 4.9 -16.2 0z"/><path transform="translate(39.4 137.1) rotate(197)" d="M0 0q7.8 -4.6 15.5 0q-7.8 4.6 -15.5 0z"/><path transform="translate(39.4 137.1) rotate(261)" d="M0 0q7.8 -4.6 15.5 0q-7.8 4.6 -15.5 0z"/><path transform="translate(29.0 120.3) rotate(212)" d="M0 0q7.4 -4.4 14.8 0q-7.4 4.4 -14.8 0z"/><path transform="translate(29.0 120.3) rotate(276)" d="M0 0q7.4 -4.4 14.8 0q-7.4 4.4 -14.8 0z"/><path transform="translate(23.2 101.5) rotate(226)" d="M0 0q7.0 -4.2 14.0 0q-7.0 4.2 -14.0 0z"/><path transform="translate(23.2 101.5) rotate(290)" d="M0 0q7.0 -4.2 14.0 0q-7.0 4.2 -14.0 0z"/><path transform="translate(22.2 81.9) rotate(240)" d="M0 0q6.6 -4.0 13.2 0q-6.6 4.0 -13.2 0z"/><path transform="translate(22.2 81.9) rotate(304)" d="M0 0q6.6 -4.0 13.2 0q-6.6 4.0 -13.2 0z"/><path transform="translate(26.2 62.6) rotate(255)" d="M0 0q6.2 -3.8 12.5 0q-6.2 3.8 -12.5 0z"/><path transform="translate(26.2 62.6) rotate(319)" d="M0 0q6.2 -3.8 12.5 0q-6.2 3.8 -12.5 0z"/><path transform="translate(35.0 44.9) rotate(270)" d="M0 0q5.9 -3.5 11.8 0q-5.9 3.5 -11.8 0z"/><path transform="translate(35.0 44.9) rotate(334)" d="M0 0q5.9 -3.5 11.8 0q-5.9 3.5 -11.8 0z"/><path transform="translate(47.8 30.0) rotate(284)" d="M0 0q5.5 -3.3 11.0 0q-5.5 3.3 -11.0 0z"/><path transform="translate(47.8 30.0) rotate(348)" d="M0 0q5.5 -3.3 11.0 0q-5.5 3.3 -11.0 0z"/><path fill="none" stroke="currentColor" stroke-width="1.1" d="M86.5 164.8A78 78 0 0 1 56.4 23.3"/></g><use href="#lb" transform="matrix(-1 0 0 1 200 0)"/></symbol>
 </svg>
 
-<p class="ribbon"><span class="nb">หน้านี้เป็นต้นแบบออกแบบใหม่ (ไม่ใช่เว็บไซต์ทางการ)</span> <span class="nb">ข้อมูลจาก <a data-source data-source-text href="https://art73.vichakan.net/sp-cco2/">art73.vichakan.net/sp-cco2</a> ณ วันที่ <span data-fetched></span></span></p>
+<p class="ribbon"><span class="nb" data-ribbon>หน้านี้เป็นต้นแบบออกแบบใหม่ (ไม่ใช่เว็บไซต์ทางการ)</span> <span class="nb">ข้อมูลจาก <a data-source data-source-text href="https://art73.vichakan.net/sp-cco2/">art73.vichakan.net/sp-cco2</a> ณ วันที่ <span data-fetched></span></span></p>
 
 <header class="top">
   <div class="wide top-in">
@@ -46,6 +46,7 @@
       <a href="#/medals" data-nav="medals"><svg class="i" aria-hidden="true"><use href="#i-medal"/></svg><span>สรุปเหรียญ</span></a>
       <a href="#/schools" data-nav="schools"><svg class="i" aria-hidden="true"><use href="#i-school"/></svg><span>โรงเรียน</span></a>
       <a href="#/schedule" data-nav="schedule"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg><span>ตารางแข่ง</span></a>
+      <a href="#/news" data-nav="news" data-news hidden><span>ข่าว</span></a>
     </nav>
   </div>
 </header>
@@ -61,12 +62,14 @@
       <p><strong>หน้านี้เป็นต้นแบบออกแบบใหม่ <span class="nb">(ไม่ใช่เว็บไซต์ทางการ)</span></strong></p>
       <p>ข้อมูลจาก <a data-source data-source-text href="https://art73.vichakan.net/sp-cco2/">art73.vichakan.net/sp-cco2</a> <span class="nb">ณ วันที่ <span data-fetched></span></span></p>
       <p>ระบบต้นฉบับโดย Sillapa.net <span class="nb">หากข้อมูลไม่ตรงกัน</span> <span class="nb">ให้ยึดตามเว็บไซต์ต้นทาง</span></p>
+      <p data-news hidden><a href="#/news">ข่าวประชาสัมพันธ์</a></p>
       <p class="other"><a href="../">ดูแบบอื่น</a></p>
     </div>
   </div>
 </footer>
 
 <script src="data.js"></script>
+<script src="api.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

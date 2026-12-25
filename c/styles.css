@@ -20,6 +20,7 @@ body { margin: 0; background: var(--pap); color: var(--ink); font: 400 1.0625rem
 h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 img { display: block; max-width: 100%; height: auto; }
+:is(.art-i, .art-h):is(img) { aspect-ratio: 1; object-fit: cover; }
 h1, h2 { font-family: var(--display); font-weight: 900; line-height: 1.2; text-wrap: balance; }
 h1:focus, main:focus { outline: none; }
 h2 { font-size: clamp(1.9rem, 4.6vw, 3.4rem); }
@@ -472,6 +473,26 @@ main[data-page="schedule"] .phead { --c: var(--mnt); --on: var(--ink); }
 .empty b, .empty h1 { font: 900 clamp(1.5rem, 4vw, 2.2rem)/1.35 var(--display); }
 .empty .btn { margin-top: 18px; }
 .empty .btn:hover { background: var(--mnt); }
+
+/* ---------- news ---------- */
+:root { --c: var(--pap); --on: var(--ink); } /* a category added in the back office has no colour of its own */
+main[data-page="news"] .phead { --c: var(--pnk); --on: var(--ink); }
+@media (max-width: 620px) { main[data-page="news"] h1 { font-size: 8.6vw; } } /* one long word */
+[data-news][hidden] { display: none; }
+@media (max-width: 960px) { .nav [data-news] { display: none; } } /* the bottom bar is full at five; the footer and home link here */
+.news-pic { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.news-body { white-space: pre-line; }
+.news-list:not(.full) .news-body { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.news-list { display: grid; gap: 26px; align-items: start; }
+@media (min-width: 760px) { .news-list.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .news-list.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.news-item { display: flex; flex-direction: column; background: var(--pap); border: var(--ln); box-shadow: var(--sh); }
+.news-pic { border-bottom: var(--ln); }
+.news-in { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; flex: 1; padding: 18px; min-width: 0; }
+.news-in time { padding: 3px 12px; border: var(--ln); background: var(--yel); font-weight: 700; rotate: -2deg; }
+.news-item:nth-child(3n+2) time { background: var(--mnt); } .news-item:nth-child(3n) time { background: var(--pnk); }
+.news-in :is(h2, h3) { font: 800 1.4rem/1.4 var(--display); }
+.news-go { margin-top: auto; padding: 6px 0; font-weight: 700; color: var(--blu); }
+:is(.news-list.full, .news-list.n1) { max-width: 900px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

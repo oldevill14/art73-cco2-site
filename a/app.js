@@ -1,13 +1,23 @@
 (function () {
   'use strict';
-  const D = window.ART73;
+  const API_BASE = ''; // ที่อยู่หลังบ้าน ว่าง = ที่เดียวกับหน้านี้ ถ้าอยู่เว็บอื่นใส่เช่น 'https://example.go.th/' (ต้องมี / ท้าย)
+  const DESIGN = 'a'; // แบบของโฟลเดอร์นี้ ใช้เลือกภาพจากหลังบ้าน
+  const { safeUrl, loadSite } = ART73_API;
+  const apiBase = new URL(API_BASE, document.baseURI).href;
   const main = document.getElementById('main');
+  let D, news, images;
 
   /* ---------- helpers ---------- */
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nf = n => Number(n).toLocaleString('en-US');
   const icon = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-  const art = (n, alt = '', cls = 'art-i') => `<img class="${cls}" src="img/${n}.jpg" width="256" height="256" alt="${alt}" loading="lazy">`;
+  // Picture set in the back office, else the built-in file. A category added later has no file of its own.
+  const builtIn = new Set(window.ART73.cats.map(c => 'cat-' + c.id));
+  const pic = n => {
+    const slot = n.startsWith('hero') ? images.hero : n.startsWith('cat-') ? (images.cats || {})[n.slice(4)] : null;
+    return safeUrl(slot && slot[DESIGN], apiBase) || `img/${n.startsWith('cat-') && !builtIn.has(n) ? 'trophy' : n}.jpg`;
+  };
+  const art = (n, alt = '', cls = 'art-i') => `<img class="${cls}" src="${esc(pic(n))}" width="256" height="256" alt="${alt}" loading="lazy">`;
   const norm = s => String(s).toLowerCase()
     .replace(/[๐-๙]/g, d => d.charCodeAt(0) - 0x0E50)
     .replace(/\s+/g, '');
@@ -32,34 +42,58 @@
   const MEDALS = [['ทอง', 'g'], ['เงิน', 's'], ['ทองแดง', 'b'], ['เข้าร่วม', 'j']];
   const MCLASS = Object.fromEntries(MEDALS);
 
-  const catName = Object.fromEntries(D.cats.map(c => [c.id, c.name.replace(/\s*-\s*/, ' – ')]));
-  const actByCode = new Map(D.acts.map(a => [a.code, a]));
-  const rankBy = new Map(D.rank.map(r => [r[0], r]));
-  const medalBy = new Map(D.medal.map(r => [r[0], r]));
-  const regBy = new Map(D.reg.map(r => [r[0], r]));
-  const entries = new Map();
-  const tally = { 'ทอง': 0, 'เงิน': 0, 'ทองแดง': 0, 'เข้าร่วม': 0 };
-  D.acts.forEach(a => {
-    a.venue = D.venues.find(v => a.place.startsWith(v)) || a.place;
-    a.room = a.place.slice(a.venue.length).trim();
-    a.key = norm(a.name + a.code);
-    a.placeKey = norm(a.place);
-    a.note = a.note.replace(/\*/g, '').replace(/^\((.*)\)$/, '$1').trim();
-    a.results.forEach(r => {
-      if (!entries.has(r[0])) entries.set(r[0], []);
-      entries.get(r[0]).push({ act: a, score: r[1], medal: r[2], rank: r[3] });
-      if (r[2] in tally) tally[r[2]]++;
+  let catName, actByCode, rankBy, medalBy, regBy, entries, tally, schools, days, calTile, medalRows, pin, last;
+  // Runs for data.js, then once more if the back office answers.
+  function use(data) {
+    D = data;
+    news = Array.isArray(D.news) ? D.news.filter(n => n && typeof n.title === 'string') : [];
+    images = D.images || {};
+    catName = Object.fromEntries(D.cats.map(c => [c.id, c.name.replace(/\s*-\s*/, ' – ')]));
+    actByCode = new Map(D.acts.map(a => [a.code, a]));
+    rankBy = new Map(D.rank.map(r => [r[0], r]));
+    medalBy = new Map(D.medal.map(r => [r[0], r]));
+    regBy = new Map(D.reg.map(r => [r[0], r]));
+    entries = new Map();
+    tally = { 'ทอง': 0, 'เงิน': 0, 'ทองแดง': 0, 'เข้าร่วม': 0 };
+    D.acts.forEach(a => {
+      a.venue = D.venues.find(v => a.place.startsWith(v)) || a.place;
+      a.room = a.place.slice(a.venue.length).trim();
+      a.key = norm(a.name + a.code);
+      a.placeKey = norm(a.place);
+      a.note = a.note.replace(/\*/g, '').replace(/^\((.*)\)$/, '$1').trim();
+      a.results.forEach(r => {
+        if (!entries.has(r[0])) entries.set(r[0], []);
+        entries.get(r[0]).push({ act: a, score: r[1], medal: r[2], rank: r[3] });
+        if (r[2] in tally) tally[r[2]]++;
+      });
     });
-  });
-  const schools = [...new Set([...regBy.keys(), ...medalBy.keys()])].sort((a, b) => a.localeCompare(b, 'th'));
-  const days = [...new Set(D.acts.map(a => a.date))];
-  const calTile = `<span class="cal" aria-hidden="true"><i>${esc(days[0].split(' ')[1])}</i><b>${days.map(d => parseInt(d, 10)).join('–')}</b></span>`;
+    schools = [...new Set([...regBy.keys(), ...medalBy.keys()])].sort((a, b) => a.localeCompare(b, 'th'));
+    days = [...new Set(D.acts.map(a => a.date))].filter(Boolean);
+    calTile = `<span class="cal" aria-hidden="true"><i>${esc(days[0].split(' ')[1] || '')}</i><b>${days.map(d => parseInt(d, 10)).join('–')}</b></span>`;
+    medalRows = D.medal.map((m, i) => {
+      const r = rankBy.get(m[0]) || [0, 0, 0, 0];
+      return { order: i + 1, name: m[0], teams: (regBy.get(m[0]) || [])[1] || 0, g: m[1], s: m[2], b: m[3], j: m[4], total: m[5], w1: r[1], w2: r[2], w3: r[3] };
+    });
+    pin = known(store.get('art73-pin')); last = known(store.get('art73-last'));
+
+    document.querySelectorAll('[data-fetched]').forEach(e => { e.textContent = D.meta.fetched; });
+    const source = safeUrl(D.meta.source);
+    if (source) {
+      document.querySelectorAll('[data-source]').forEach(a => { a.href = source; });
+      document.querySelectorAll('[data-source-text]').forEach(a => { a.textContent = D.meta.source.replace(/^https?:\/\/|\/$/g, ''); });
+    }
+    const ribbon = D.settings && D.settings.ribbon;
+    if (typeof ribbon === 'string' && ribbon.trim()) {
+      const e = document.querySelector('[data-ribbon]');
+      e.textContent = ribbon; e.classList.remove('nb'); // any length: let it wrap
+    }
+    document.querySelectorAll('[data-news]').forEach(e => { e.hidden = !news.length; });
+  }
   const catCount = id => D.acts.filter(a => a.cat === id).length;
   const medalChips = m => MEDALS.map(([t, c], i) => `<span class="badge m-${c}"><i></i>${t} ${m[i + 1]}</span>`).join('');
 
   // โรงเรียนของฉัน: a pin wins over the last opened school.
   const known = n => regBy.has(n) || medalBy.has(n) ? n : null;
-  let pin = known(store.get('art73-pin')), last = known(store.get('art73-last'));
   const setPin = n => { pin = n; store.set('art73-pin', n); };
   const setLast = n => { last = n; store.set('art73-last', n); };
   const meClass = n => n === (pin || last) ? ' me' : '';
@@ -76,9 +110,9 @@
   };
 
   /* ---------- router ---------- */
-  const pages = { '': home, results, medals, schools: schoolList, school, schedule };
+  const pages = { '': home, results, medals, schools: schoolList, school, schedule, news: newsPage };
   const scrolls = new Map();
-  let current = null, viaLink = false;
+  let current = null, viaLink = false, loading = true, quiet = false;
 
   function parse() {
     const h = location.hash.startsWith('#/') ? location.hash.slice(2) : '';
@@ -99,9 +133,7 @@
     current = location.hash;
   }
 
-  function route() {
-    if (current !== null) scrolls.set(current, scrollY);
-    const first = current === null;
+  function render() {
     const r = parse();
     const fn = Object.hasOwn(pages, r.page) ? pages[r.page] : notFound;
     const title = fn(r.arg, r.q);
@@ -111,6 +143,12 @@
     document.querySelectorAll('[data-nav]').forEach(a => {
       if (a.dataset.nav === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
+  }
+
+  function route() {
+    if (current !== null) scrolls.set(current, scrollY);
+    const first = current === null;
+    render();
     if (!first) {
       const h1 = main.querySelector('h1');
       if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }
@@ -119,11 +157,31 @@
     viaLink = false;
   }
 
+  // Same page, new data: keep the scroll, the typed text and the caret, and do not replay the entrances.
+  function refresh() {
+    const y = scrollY, old = main.querySelector('input[type="search"]');
+    const typing = old && old === document.activeElement;
+    quiet = true;
+    render();
+    quiet = false;
+    const box = main.querySelector('input[type="search"]');
+    if (old && box && old.id === box.id) {
+      box.value = old.value;
+      if (typing) { box.focus({ preventScroll: true }); box.setSelectionRange(old.selectionStart, old.selectionEnd); }
+    }
+    main.getAnimations({ subtree: true }).forEach(a => { if (a.effect.getComputedTiming().endTime !== Infinity) a.finish(); });
+    scrollTo({ top: y, behavior: 'instant' });
+  }
+
   const head = (title, sub, pic) => `<header class="phead"><div class="wrap">${pic}<h1>${title}</h1><p>${sub}</p></div></header>`;
   const searchBox = (id, label, ph, val) => `<div class="search"><label class="vh" for="${id}">${label}</label>${icon('search')}<input id="${id}" type="search" autocomplete="off" enterkeyhint="search" placeholder="${ph}" value="${esc(val)}"></div>`;
   const empty = (t, s) => `<div class="empty">${art('school')}<p><b>${t}</b></p><p>${s}</p></div>`;
 
   function notFound() {
+    if (loading) { // the back office may know this page
+      main.innerHTML = '<div class="wrap"><p class="empty" data-loading>กำลังโหลดข้อมูล</p></div>';
+      return '';
+    }
     main.innerHTML = `<div class="wrap"><div class="empty">${art('school')}<h1>ไม่พบหน้าที่ต้องการ</h1><p>ลิงก์อาจไม่ครบหรือชื่อเปลี่ยนไป</p><p><a class="btn" href="#/results">ดูผลการแข่งขันทั้งหมด</a></p></div></div>`;
     return 'ไม่พบหน้า';
   }
@@ -139,7 +197,7 @@
 
     main.innerHTML = `
     <section class="hero">
-      <picture class="hero-art"><source media="(min-width: 700px)" srcset="img/hero.jpg" width="1672" height="941"><img src="img/hero-square.jpg" width="800" height="800" fetchpriority="high" alt="ภาพปั้นนักเรียนไทยวาดภาพ รำไทย ตีระนาด สานตะกร้า และชูเหรียญรางวัล"></picture>
+      <picture class="hero-art"><source media="(min-width: 700px)" srcset="${esc(pic('hero'))}" width="1672" height="941"><img src="${esc(pic('hero-square'))}" width="800" height="800" fetchpriority="high" alt="ภาพปั้นนักเรียนไทยวาดภาพ รำไทย ตีระนาด สานตะกร้า และชูเหรียญรางวัล"></picture>
       <div class="wrap hero-in">
         <p class="chip-ok">${icon('check')}ประกาศผลแล้ว ${s.announced}/${s.total} กิจกรรม</p>
         <h1><span class="nb">งานศิลปหัตถกรรม</span><span class="nb">นักเรียน</span> <span class="nb ed">ครั้งที่ 73</span></h1>
@@ -153,7 +211,7 @@
     </section>
 
     <div class="wrap" id="mine"></div>
-
+${newsBlock()}
     <section class="wrap block" aria-labelledby="h-cat">
       <div class="bhead"><h2 id="h-cat">เลือกดูตามหมวดการแข่งขัน</h2><p>แตะหมวดเพื่อดูผลการแข่งขัน</p></div>
       <ul class="bento">${cats.map(([id, n]) => `<li><a class="t${id}" href="#/results?cat=${id}"><b>${esc(catName[id])}</b><small>${n} กิจกรรม</small>${art('cat-' + id)}</a></li>`).join('')}</ul>
@@ -207,7 +265,7 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let counted = false;
   function enliven() {
-    if (calm.matches) return;
+    if (quiet || calm.matches) return;
     const io = new IntersectionObserver(es => es.forEach(e => {
       if (e.isIntersecting) { e.target.classList.remove('wait'); io.unobserve(e.target); }
     }), { rootMargin: '0px 0px -8% 0px' });
@@ -242,6 +300,31 @@
     });
   }
 
+  /* ---------- news (back office only) ---------- */
+  const thaiDay = new Intl.DateTimeFormat('th-TH-u-ca-buddhist-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Bangkok' });
+  function newsItem(n, tag) {
+    const t = new Date(n.published_at || NaN), url = safeUrl(n.url), img = safeUrl(n.image, apiBase);
+    const day = isNaN(t) ? '' : thaiDay.formatToParts(t).filter(p => p.type !== 'era').map(p => p.value).join('').trim();
+    return `<li class="news-item">${img ? `<img class="news-pic" src="${esc(img)}" alt="" loading="lazy">` : ''}<div class="news-in">
+      ${day ? `<time datetime="${t.toISOString()}">${day}</time>` : ''}<${tag}>${esc(n.title)}</${tag}>
+      ${n.body ? `<p class="news-body">${esc(n.body)}</p>` : ''}
+      ${url ? `<a class="news-go" href="${esc(url)}" target="_blank" rel="noopener">อ่านรายละเอียด<span class="vh"> ${esc(n.title)} (เปิดหน้าต่างใหม่)</span></a>` : ''}
+    </div></li>`;
+  }
+  const newsBlock = () => !news.length ? '' : `
+    <section class="wrap block news" aria-labelledby="h-news">
+      <div class="bhead"><h2 id="h-news">ข่าวประชาสัมพันธ์</h2></div>
+      <ul class="news-list n${Math.min(news.length, 3)}">${news.slice(0, 3).map(n => newsItem(n, 'h3')).join('')}</ul>
+      <p class="more"><a class="btn" href="#/news">ดูข่าวทั้งหมด ${news.length} เรื่อง</a></p>
+    </section>
+`;
+  function newsPage(arg) {
+    if (arg || !news.length) return notFound();
+    main.innerHTML = head('ข่าวประชาสัมพันธ์', `ทั้งหมด ${news.length} เรื่อง เรียงจากใหม่ไปเก่า`, art('school', '', 'art-h')) + `
+    <div class="wrap"><ul class="news-list full">${news.map(n => newsItem(n, 'h2')).join('')}</ul></div>`;
+    return 'ข่าวประชาสัมพันธ์';
+  }
+
   /* ---------- results ---------- */
   function results(code, query) {
     if (code) return activity(code, query);
@@ -263,7 +346,7 @@
       const k = norm(q);
       const hit = D.acts.filter(a => (!cat || a.cat === cat) && a.key.includes(k));
       chips.forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === cat));
-      main.querySelector('.art-h').src = `img/${cat ? 'cat-' + cat : 'trophy'}.jpg`;
+      main.querySelector('.art-h').src = pic(cat ? 'cat-' + cat : 'trophy');
       main.querySelector('.count').textContent = `พบ ${hit.length} กิจกรรม`;
       list.innerHTML = hit.length ? D.cats.map(c => {
         const g = hit.filter(a => a.cat === c.id);
@@ -330,10 +413,6 @@
 
   /* ---------- medals ---------- */
   const MCOLS = [['order', 'ลำดับต้นทาง'], ['name', 'โรงเรียน', 'ชื่อโรงเรียน'], ['teams', 'ทีมที่ส่ง', 'จำนวนทีมที่ส่ง'], ['g', 'ทอง', 'จำนวนเหรียญทอง'], ['s', 'เงิน', 'จำนวนเหรียญเงิน'], ['b', 'ทองแดง', 'จำนวนเหรียญทองแดง'], ['j', 'เข้าร่วม', 'จำนวนผลเข้าร่วม'], ['total', 'รวมเหรียญ', 'จำนวนเหรียญรวม'], ['w1', 'ชนะเลิศ', 'จำนวนรางวัลชนะเลิศ'], ['w2', 'รองฯ ๑', 'จำนวนรางวัลรองชนะเลิศอันดับที่ ๑'], ['w3', 'รองฯ ๒', 'จำนวนรางวัลรองชนะเลิศอันดับที่ ๒']];
-  const medalRows = D.medal.map((m, i) => {
-    const r = rankBy.get(m[0]) || [0, 0, 0, 0];
-    return { order: i + 1, name: m[0], teams: regBy.get(m[0])[1], g: m[1], s: m[2], b: m[3], j: m[4], total: m[5], w1: r[1], w2: r[2], w3: r[3] };
-  });
 
   function medals(arg, query) {
     if (arg) return notFound();
@@ -494,7 +573,7 @@
       main.querySelector('.count').textContent = `${days[day]} ${k ? 'พบ' : 'มี'} ${hit.length} กิจกรรม`;
       main.querySelector('#other').innerHTML = k ? days.map((d, i) => [i, found.filter(a => a.date === d).length]).filter(([i, n]) => i !== day && n)
         .map(([i, n]) => `<button class="btn" type="button" data-go="${i}">ดูอีก ${n} กิจกรรมที่พบในวันที่ ${esc(days[i])}</button>`).join(' ') : '';
-      document.getElementById('list').innerHTML = hit.length ? D.venues.map(v => {
+      document.getElementById('list').innerHTML = hit.length ? [...new Set([...D.venues, ...hit.map(a => a.venue)])].map(v => {
         const at = hit.filter(a => a.venue === v);
         if (!at.length) return '';
         const times = [...new Set(at.map(a => a.time))].sort((x, y) => startMin(x) - startMin(y) || x.localeCompare(y));
@@ -512,10 +591,6 @@
   }
 
   /* ---------- shell ---------- */
-  document.querySelectorAll('[data-fetched]').forEach(e => { e.textContent = D.meta.fetched; });
-  document.querySelectorAll('[data-source]').forEach(a => { a.href = D.meta.source; });
-  document.querySelectorAll('[data-source-text]').forEach(a => { a.textContent = D.meta.source.replace(/^https?:\/\/|\/$/g, ''); });
-
   document.querySelector('.skip').addEventListener('click', e => { e.preventDefault(); main.focus(); });
   document.addEventListener('click', e => {
     const found = document.getElementById('found');
@@ -527,5 +602,11 @@
   });
   history.scrollRestoration = 'manual';
   addEventListener('hashchange', route);
+  use(window.ART73);
   route();
+  loadSite(apiBase).then(data => {
+    loading = false;
+    if (data) use(data);
+    if (data || main.querySelector('[data-loading]')) refresh();
+  });
 })();
