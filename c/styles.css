@@ -36,7 +36,7 @@ small { font-size: .9rem; }
 .sprite { position: absolute; }
 .i { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: square; }
 .star { width: 1em; height: 1em; flex: none; fill: currentColor; }
-.nb { white-space: nowrap; }
+.nb { display: inline-block; }
 .small { font-size: .95rem; margin-top: 18px; max-width: 75ch; }
 .skip { position: fixed; left: 12px; top: -80px; z-index: 60; background: var(--ink); color: #fff; padding: 10px 16px; }
 .skip:focus { top: 12px; }
@@ -47,6 +47,7 @@ small { font-size: .9rem; }
 /* ---------- shell ---------- */
 .ribbon { background: var(--ink); color: #fff; text-align: center; font-size: .9rem; padding: 5px 16px; --fo: var(--yel); }
 .ribbon a { color: var(--yel); font-weight: 700; }
+@media (max-width: 480px) { .ribbon { font-size: .82rem; } }
 .top { position: sticky; top: 0; z-index: 40; background: var(--pap); border-bottom: var(--ln); }
 .top-in { display: flex; align-items: center; justify-content: space-between; height: 68px; }
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
@@ -227,7 +228,7 @@ small { font-size: .9rem; }
 
 .panel { border: var(--ln); box-shadow: 8px 8px 0 var(--ink); }
 .stack { display: flex; height: 76px; }
-.stack i { min-width: 9px; }
+.stack i { flex: var(--w); min-width: 9px; }
 .stack i + i { border-left: var(--ln); }
 .f-g { background: var(--yel); } .f-s { background: var(--sil); } .f-b { background: var(--brz); } .f-j { background: var(--blu); }
 .m-g { --mc: var(--yel); --mt: var(--ink); } .m-s { --mc: var(--sil); --mt: var(--ink); } .m-b { --mc: var(--brz); --mt: var(--ink); } .m-j { --mc: var(--blu); --mt: #fff; }
@@ -377,8 +378,8 @@ main[data-page="schedule"] .phead { --c: var(--mnt); --on: var(--ink); }
 .mt .c-order { font-weight: 900; font-size: 1.7rem; }
 .mt .c-order span { display: none; }
 .mt .zero { color: #444; font-weight: 700; }
-.mbar { display: flex; height: 14px; margin-top: 4px; border: 2px solid var(--ink); }
-.mbar i + i { border-left: 2px solid var(--ink); }
+.mbar { display: flex; width: var(--w); height: 14px; margin-top: 4px; border: 2px solid var(--ink); }
+.mbar i { flex: var(--w); } .mbar i + i { border-left: 2px solid var(--ink); }
 @media (min-width: 821px) {
   .mt tbody tr:nth-child(even) > * { background: var(--cream); }
   .mt tbody tr .c-g { background: var(--yel); }
@@ -493,6 +494,26 @@ main[data-page="news"] .phead { --c: var(--pnk); --on: var(--ink); }
 .news-in :is(h2, h3) { font: 800 1.4rem/1.4 var(--display); }
 .news-go { margin-top: auto; padding: 6px 0; font-weight: 700; color: var(--blu); }
 :is(.news-list.full, .news-list.n1) { max-width: 900px; }
+
+/* ---------- clips ---------- */
+.clip { position: relative; width: 100%; max-width: 860px; aspect-ratio: 16 / 9; overflow: hidden; background: var(--ink); }
+.clip :is(button, img, iframe) { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; }
+.clip button { background: none; }
+.clip img { object-fit: cover; }
+.clip :focus-visible { outline-offset: -8px; }
+.clip-go { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+:is(.clip-go, .clip-fb i) svg { width: 1.4em; height: 1.4em; fill: currentColor; flex: none; }
+.clip-fb { display: inline-flex; align-items: center; gap: 14px; max-width: 100%; text-decoration: none; }
+.clip-fb i { display: grid; place-items: center; width: 48px; height: 48px; flex: none; }
+.clip-fb small { display: block; }
+.clip { border: var(--ln); box-shadow: var(--sh); }
+.clip-go { padding: 8px 20px 8px 14px; border: var(--ln); background: var(--yel); color: var(--ink); font: 800 1.15rem/1.6 var(--display); box-shadow: var(--sh-s); }
+.clip button:hover .clip-go { background: var(--mnt); }
+.clip-fb { padding: 10px 20px 10px 10px; border: var(--ln); background: var(--pap); box-shadow: var(--sh-s); }
+.clip-fb i { border: var(--ln); background: var(--blu); color: #fff; }
+.clip-fb b { font: 800 1.1rem/1.4 var(--display); }
+.clip-fb:hover { background: var(--yel); }
+.detail :is(.clip, .clip-fb) { margin-bottom: 56px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

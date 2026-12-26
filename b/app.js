@@ -2,7 +2,7 @@
   'use strict';
   const API_BASE = ''; // ที่อยู่หลังบ้าน ว่าง = ที่เดียวกับหน้านี้ ถ้าอยู่เว็บอื่นใส่เช่น 'https://example.go.th/' (ต้องมี / ท้าย)
   const DESIGN = 'b'; // แบบของโฟลเดอร์นี้ ใช้เลือกภาพจากหลังบ้าน
-  const { safeUrl, loadSite } = ART73_API;
+  const { safeUrl, clipOf, loadSite } = ART73_API;
   const apiBase = new URL(API_BASE, document.baseURI).href;
   const main = document.getElementById('main');
   let D, news, images;
@@ -13,11 +13,16 @@
   const icon = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   // Picture set in the back office, else the built-in file. A category added later has no file of its own.
   const builtIn = new Set(window.ART73.cats.map(c => 'cat-' + c.id));
-  const pic = n => {
+  const slotUrl = n => {
     const slot = n.startsWith('hero') ? images.hero : n.startsWith('cat-') ? (images.cats || {})[n.slice(4)] : null;
-    return safeUrl(slot && slot[DESIGN], apiBase) || `img/${n.startsWith('cat-') && !builtIn.has(n) ? 'trophy' : n}.jpg`;
+    return safeUrl(slot && slot[DESIGN], apiBase) && slot[DESIGN];
   };
-  const art = (n, alt = '', cls = 'art-i') => `<img class="${cls}" src="${esc(pic(n))}" width="256" height="256" alt="${alt}" loading="lazy">`;
+  // The built-in description fits only the built-in picture.
+  const altOf = (n, own) => { const u = slotUrl(n); return u ? esc((images.alt || {})[u] || '') : own; };
+  const pic = n => safeUrl(slotUrl(n), apiBase) || `img/${n.startsWith('cat-') && !builtIn.has(n) ? 'trophy' : n}.jpg`;
+  const art = (n, alt = '', cls = 'art-i') => `<img class="${cls}" src="${esc(pic(n))}" width="256" height="256" alt="${altOf(n, alt)}" loading="lazy">`;
+  // Bar sizes go through the DOM: the server's CSP refuses style="…" in markup.
+  const sizeBars = () => main.querySelectorAll('[data-w]').forEach(e => e.style.setProperty('--w', e.dataset.w));
   const norm = s => String(s).toLowerCase()
     .replace(/[๐-๙]/g, d => d.charCodeAt(0) - 0x0E50)
     .replace(/\s+/g, '');
@@ -77,6 +82,7 @@
     pin = known(store.get('art73-pin')); last = known(store.get('art73-last'));
 
     document.querySelectorAll('[data-fetched]').forEach(e => { e.textContent = D.meta.fetched; });
+    if (D.meta.short) document.querySelector('[data-short]').textContent = D.meta.short;
     const source = safeUrl(D.meta.source);
     if (source) {
       document.querySelectorAll('[data-source]').forEach(a => { a.href = source; });
@@ -203,7 +209,7 @@
 
     main.innerHTML = `
     <section class="hero">
-      <picture class="hero-art"><source media="(min-width: 700px)" srcset="${esc(pic('hero'))}" width="1672" height="941"><img src="${esc(pic('hero-square'))}" width="800" height="800" fetchpriority="high" alt="ภาพวาดนักเรียนไทยบนเวทียามค่ำ รำไทย ตีระนาด ถือภาพวาด และชูเหรียญรางวัล"></picture>
+      <picture class="hero-art"><source media="(min-width: 700px)" srcset="${esc(pic('hero'))}" width="1672" height="941"><img src="${esc(pic('hero-square'))}" width="800" height="800" fetchpriority="high" alt="${altOf('hero', 'ภาพวาดนักเรียนไทยบนเวทียามค่ำ รำไทย ตีระนาด ถือภาพวาด และชูเหรียญรางวัล')}"></picture>
       <div class="wide hero-in">
         <p class="chip-ok">${icon('check')}ประกาศผลแล้ว ${s.announced}/${s.total} กิจกรรม</p>
         <h1><span class="nb">งานศิลปหัตถกรรม</span><span class="nb">นักเรียน</span> <span class="nb ed">ครั้งที่ <b>73</b></span></h1>
@@ -216,7 +222,7 @@
       <dl class="wide stats" aria-label="ภาพรวมงาน">${stat(s.schools, 'โรงเรียน')}${stat(s.teams, 'ทีม')}${stat(s.students, 'นักเรียน')}${stat(s.teachers, 'ครูผู้ฝึกสอน')}${stat(s.referees, 'กรรมการ')}</dl>
     </section>
 
-    <div class="wrap" id="mine"></div>
+    <div class="wrap" id="mine"></div>${homeClip()}
 ${newsBlock()}
     <section class="wrap block champs" aria-labelledby="h-top">
       <div class="bhead mid"><h2 id="h-top">โรงเรียนที่ชนะเลิศมากที่สุด</h2><p>เรียงตามจำนวนกิจกรรมที่ได้รางวัลชนะเลิศ</p></div>
@@ -228,7 +234,7 @@ ${newsBlock()}
 
     <section class="wrap block split" aria-labelledby="h-med">
       <div class="bhead"><h2 id="h-med"><b class="huge">${nf(tally['ทอง'])}</b> <span class="nb">จาก ${nf(judged)} ผลงาน</span> <span class="nb">ได้เหรียญทอง</span></h2><p>นับจากผลงานที่มีผลการตัดสิน</p></div>
-      <dl class="mrows">${MEDALS.map(([m, c]) => `<div class="m-${c}"><dt>${m}</dt><dd>${nf(tally[m])}</dd><i class="track" aria-hidden="true"><i class="f-${c}" style="width:${(tally[m] / judged * 100).toFixed(1)}%"></i></i></div>`).join('')}</dl>
+      <dl class="mrows">${MEDALS.map(([m, c]) => `<div class="m-${c}"><dt>${m}</dt><dd>${nf(tally[m])}</dd><i class="track" aria-hidden="true"><i class="f-${c}" data-w="${(tally[m] / judged * 100).toFixed(1)}%"></i></i></div>`).join('')}</dl>
     </section>
 
     <section class="wrap block split" aria-labelledby="h-cat">
@@ -245,6 +251,7 @@ ${newsBlock()}
       <p class="mute small">จำนวนโรงเรียนต่างกันตามแหล่งข้อมูล: ${s.schools} จากสถิติหน้าแรกของเว็บต้นทาง, ${D.reg.length} จากรายชื่อลงทะเบียน, ${D.medal.length} คือโรงเรียนที่มีผลการแข่งขัน</p>
     </section>`;
 
+    sizeBars();
     const input = document.getElementById('find'), out = document.getElementById('found');
     const suggest = () => {
       const q = norm(input.value), qs = normSchool(input.value);
@@ -303,14 +310,44 @@ ${newsBlock()}
     });
   }
 
+  /* ---------- clips (back office only) ---------- */
+  const play = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>';
+  function clip(link, title) {
+    const c = clipOf(link), t = esc(title);
+    if (!c) return '';
+    if (c.facebook) return `<a class="clip-fb" href="${esc(c.facebook)}" target="_blank" rel="noopener noreferrer"><i>${play}</i><span><b>ดูคลิปบน Facebook</b><small>เปิดหน้าต่างใหม่</small></span><span class="vh">${t}</span></a>`;
+    return `<div class="clip"><button type="button" data-yt="${c.youtube}" data-title="${t}"><img src="https://i.ytimg.com/vi/${c.youtube}/hqdefault.jpg" width="480" height="360" alt="" loading="lazy"><span class="clip-go">${play}เล่นคลิป<span class="vh"> ${t}</span></span></button></div>`;
+  }
+  // The YouTube player is requested only after this click.
+  main.addEventListener('click', e => {
+    const b = e.target.closest('[data-yt]');
+    if (!b) return;
+    const f = document.createElement('iframe');
+    f.title = 'คลิป ' + b.dataset.title;
+    f.loading = 'lazy';
+    f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+    f.referrerPolicy = 'strict-origin-when-cross-origin'; // without a referrer YouTube answers "error 153"
+    f.src = `https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0`;
+    b.replaceWith(f);
+    f.focus();
+  });
+  const homeClip = () => {
+    const html = clip(D.settings && D.settings.clip, D.meta.title);
+    return html && `
+    <section class="wrap block" aria-labelledby="h-clip">
+      <div class="bhead"><h2 id="h-clip">คลิปเด่น</h2></div>
+      ${html}
+    </section>`;
+  };
+
   /* ---------- news (back office only) ---------- */
   const thaiDay = new Intl.DateTimeFormat('th-TH-u-ca-buddhist-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Bangkok' });
   function newsItem(n, tag) {
     const t = new Date(n.published_at || NaN), url = safeUrl(n.url), img = safeUrl(n.image, apiBase);
     const day = isNaN(t) ? '' : thaiDay.formatToParts(t).filter(p => p.type !== 'era').map(p => p.value).join('').trim();
-    return `<li class="news-item">${img ? `<img class="news-pic" src="${esc(img)}" alt="" loading="lazy">` : ''}<div class="news-in">
+    return `<li class="news-item">${img ? `<img class="news-pic" src="${esc(img)}" alt="${esc(n.image_alt || '')}" loading="lazy">` : ''}<div class="news-in">
       ${day ? `<time datetime="${t.toISOString()}">${day}</time>` : ''}<${tag}>${esc(n.title)}</${tag}>
-      ${n.body ? `<p class="news-body">${esc(n.body)}</p>` : ''}
+      ${n.body ? `<p class="news-body">${esc(n.body)}</p>` : ''}${clip(n.clip, n.title)}
       ${url ? `<a class="news-go" href="${esc(url)}" target="_blank" rel="noopener">อ่านรายละเอียด<span class="vh"> ${esc(n.title)} (เปิดหน้าต่างใหม่)</span></a>` : ''}
     </div></li>`;
   }
@@ -378,6 +415,7 @@ ${newsBlock()}
     const a = actByCode.get(code);
     if (!a) return notFound();
     let q = query.get('q') || '';
+    const aclip = clip(a.clip, a.name);
     main.innerHTML = `
     <header class="phead"><div class="wrap">
       ${art('cat-' + a.cat, '', 'art-h')}<a class="back" href="#/results?cat=${a.cat}">${icon('back')}${esc(catName[a.cat])}</a>
@@ -390,6 +428,7 @@ ${newsBlock()}
       ${a.note ? `<p class="note">หมายเหตุ: ${esc(a.note)}</p>` : ''}
     </div></header>
     <div class="wrap detail">
+      ${aclip && `<section aria-labelledby="h-clip"><h2 id="h-clip">คลิปของกิจกรรมนี้</h2>${aclip}</section>`}
       <section aria-labelledby="h-all"><h2 id="h-all">ผลทั้งหมด ${a.results.length} โรงเรียน</h2>
       <div class="tools">${searchBox('q', 'หาโรงเรียนในกิจกรรมนี้', 'หาโรงเรียนในกิจกรรมนี้', q)}</div>
       <p class="count" aria-live="polite"></p>
@@ -406,8 +445,9 @@ ${newsBlock()}
       table.insertAdjacentHTML('beforeend', [...new Set(hit.map(r => r[2]))].map(m => {
         const g = hit.filter(r => r[2] === m);
         return `<tbody><tr class="mgrp"><th colspan="3" scope="rowgroup">${badge(m)} <small>${g.length} โรงเรียน</small></th></tr>
-        ${g.map(r => `<tr><td>${rankTag(r[3])}</td><th scope="row">${schoolLink(r[0])}${r[1] == null ? '' : `<i class="sbar" style="--w:${Math.max(0, (r[1] - 60) / 40 * 100)}%"></i>`}</th><td class="n">${r[1] == null ? '–' : r[1]}</td></tr>`).join('')}</tbody>`;
+        ${g.map(r => `<tr><td>${rankTag(r[3])}</td><th scope="row">${schoolLink(r[0])}${r[1] == null ? '' : `<i class="sbar" data-w="${Math.max(0, (r[1] - 60) / 40 * 100)}%"></i>`}</th><td class="n">${r[1] == null ? '–' : r[1]}</td></tr>`).join('')}</tbody>`;
       }).join(''));
+      sizeBars();
     };
     main.querySelector('#q').addEventListener('input', e => { q = e.target.value; saveQuery('results/' + a.code, { q }); draw(); });
     draw();
@@ -449,7 +489,8 @@ ${newsBlock()}
         if (th.dataset.k === key) th.setAttribute('aria-sort', asc ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort');
       });
       sel.value = key;
-      body.innerHTML = rows.map(r => `<tr role="row" class="${key === 'order' && r.order <= 3 ? 'lead' : ''}"><td role="cell" class="c-order"><span>ลำดับต้นทาง </span>${r.order}</td><th role="rowheader" scope="row">${schoolLink(r.name)}<i class="mbar" style="width:${((r.total + r.j) / maxT * 100).toFixed(1)}%">${['g', 's', 'b', 'j'].filter(c => r[c]).map(c => `<i class="f-${c}" style="flex:${r[c]}"></i>`).join('')}</i></th>${MCOLS.slice(2).map(([c, t]) => cell(r, c, t)).join('')}</tr>`).join('');
+      body.innerHTML = rows.map(r => `<tr role="row" class="${key === 'order' && r.order <= 3 ? 'lead' : ''}"><td role="cell" class="c-order"><span>ลำดับต้นทาง </span>${r.order}</td><th role="rowheader" scope="row">${schoolLink(r.name)}<i class="mbar" data-w="${((r.total + r.j) / maxT * 100).toFixed(1)}%">${['g', 's', 'b', 'j'].filter(c => r[c]).map(c => `<i class="f-${c}" data-w="${r[c]}"></i>`).join('')}</i></th>${MCOLS.slice(2).map(([c, t]) => cell(r, c, t)).join('')}</tr>`).join('');
+      sizeBars();
       main.querySelector('.mt').hidden = !rows.length;
       main.querySelector('#none').innerHTML = rows.length ? '' : empty('ไม่พบโรงเรียนที่ตรงกับคำค้น', 'ตารางนี้มีเฉพาะโรงเรียนที่มีผลการแข่งขัน');
     };

@@ -10,6 +10,13 @@ const ART73_API = (() => {
     } catch (e) { return null; }
   }
 
+  // Only the two forms the back office stores (parseClip in backend/admin/admin/lib.js); anything else shows no clip.
+  function clipOf(u) {
+    const yt = /^https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})$/.exec(u);
+    if (yt) return { youtube: yt[1] };
+    return /^https:\/\/(www\.facebook\.com|fb\.watch)\/[\w/?=-]+$/.test(u) ? { facebook: u } : null;
+  }
+
   // Same shape as window.ART73. Codes and numbers go into the markup unescaped, so their type matters.
   const obj = x => !!x && typeof x === 'object';
   const str = (o, keys) => obj(o) && keys.every(k => typeof o[k] === 'string');
@@ -40,6 +47,6 @@ const ART73_API = (() => {
     } catch (e) { return null; } finally { clearTimeout(timer); }
   }
 
-  return { safeUrl, validSite, loadSite };
+  return { safeUrl, clipOf, validSite, loadSite };
 })();
 if (typeof module === 'object') module.exports = ART73_API;
